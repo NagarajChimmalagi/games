@@ -1,0 +1,11 @@
+{
+  "name": "shadow-fold-paper-and-light",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shadow Fold: Paper & Light — a tactile papercraft light puzzle for the browser.",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

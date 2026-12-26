@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b110b">
+  <meta name="description" content="Shadow Fold: Paper & Light - fold origami sheets, bend beams of light and wake paper lanterns in a cozy papercraft puzzle.">
+  <title>Shadow Fold: Paper &amp; Light</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2324160d'/%3E%3Cpath d='M32 8l7 17 17 7-17 7-7 17-7-17-17-7 17-7z' fill='%23ffd27a'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23fff6e0'/%3E%3C/svg%3E">
+  <!-- CrazyGames HTML5 SDK v3 (must load before the game code) -->
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- 2.5D papercraft playfield (desk, board, beams, particles, hints) -->
+    <canvas id="stage" class="stage" aria-label="Shadow Fold puzzle board. Tap or click a paper sheet to fold or unfold it."></canvas>
+
+    <!-- ───────────────────────────── Top HUD ───────────────────────────── -->
+    <header id="hud" class="hud" aria-label="Game controls">
+      <div class="brand-plate" title="Shadow Fold: Paper &amp; Light">
+        <img class="brand-logo" src="./assets/CrazyGames_Logo_Horizontal_Black.png" alt="CrazyGames" width="1356" height="476" draggable="false">
+      </div>
+
+      <button id="btn-levels" class="chip level-pill" type="button" title="Choose a room">
+        <span class="level-pill-num" id="level-num">Level 1</span>
+        <span class="level-pill-title" id="level-title">First Crease</span>
+        <svg class="ico ico-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div class="chip drops-pill" title="Sun Drops - earned by lighting lanterns and spent in the Storybook">
+        <span class="drop-gem" aria-hidden="true"></span>
+        <span id="drops-value" class="drops-value">0</span>
+        <span class="drops-label">Sun Drops</span>
+      </div>
+
+      <button id="btn-mute" class="chip icon-chip" type="button" aria-label="Mute sound" title="Sound on / off">
+        <svg class="ico ico-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8M18.9 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="ico ico-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.6L13 19V5L7.6 9.2H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span class="chip-txt" id="mute-txt">Sound</span>
+      </button>
+
+      <div class="hud-actions" role="group" aria-label="Level tools">
+        <button id="btn-hint" class="chip action-chip" type="button" title="Firefly Hint">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.3 6.6 6.7 2.3-6.7 2.3L12 20.6l-2.3-6.8L3 11.5l6.7-2.3L12 2.6z" fill="currentColor"/><circle cx="19" cy="4.4" r="1.6" fill="currentColor" opacity=".75"/></svg>
+          <span id="hint-label">Hint</span>
+        </button>
+        <button id="btn-restart" class="chip action-chip" type="button" title="Restart this room">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12a6.8 6.8 0 1 0 2.1-4.9" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M4.6 3.6v4.6h4.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Restart</span>
+        </button>
+        <button id="btn-storybook" class="chip action-chip" type="button" title="Pop-Up Storybook">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2C9.8 4.6 6.6 4.4 3.6 5.4v13c3-1 6.2-.8 8.4.8 2.2-1.6 5.4-1.8 8.4-.8v-13c-3-1-6.2-.8-8.4.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6.2v13" stroke="currentColor" stroke-width="2"/><path d="M6.2 9.2c1.1-.2 2.2-.1 3.2.2M6.2 12.2c1.1-.2 2.2-.1 3.2.2M17.8 9.2c-1.1-.2-2.2-.1-3.2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg>
+          <span>Storybook</span>
+        </button>
+        <button id="btn-help" class="chip icon-chip help-chip" type="button" aria-label="How to play" title="How to play">?</button>
+      </div>
+    </header>
+
+    <!-- ──────────────────────────── Bottom status ─────────────────────── -->
+    <footer id="status-bar" class="status-bar" aria-live="polite">
+      <div class="chip status-chip" id="chip-lanterns" title="Lanterns lit with the right colour">
+        <span class="status-ico ico-lantern" aria-hidden="true"></span>
+        <span class="status-text" id="lantern-text">Lanterns 0/1</span>
+        <span class="lantern-dots" id="lantern-dots"></span>
+      </div>
+      <div class="chip status-chip" id="chip-moths" title="Keep every beam away from the sleeping Moon Moths" hidden>
+        <span class="status-ico ico-moth" aria-hidden="true"></span>
+        <span class="status-text" id="moth-text">Moon Moth calm</span>
+      </div>
+      <div class="chip status-chip moves-chip" id="chip-moves" title="Folds used this run against the three-star par">
+        <span class="status-text" id="moves-text">Moves 0 · Par 1</span>
+      </div>
+    </footer>
+
+    <!-- ───────────────────────────── Toasts ───────────────────────────── -->
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+    <!-- ─────────────────────────── Victory modal ──────────────────────── -->
+    <div id="overlay-win" class="overlay overlay-win" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
+      <div class="modal win-card">
+        <div class="win-glow" aria-hidden="true"></div>
+        <p class="eyebrow" id="win-eyebrow">Level 1 complete</p>
+        <h2 class="win-title" id="win-title">Lanterns Aglow!</h2>
+        <div class="stars" id="win-stars" aria-label="3 out of 3 stars">
+          <span class="star">★</span><span class="star">★</span><span class="star">★</span>
+        </div>
+        <p class="win-sub" id="win-sub">Folded in 1 move · par 1</p>
+
+        <div class="reward-box">
+          <div class="reward-row"><span>Room reward</span><span id="win-base">+25</span></div>
+          <div class="reward-row" id="win-bonus-row"><span>Three-star par bonus</span><span id="win-bonus">+5</span></div>
+          <div class="reward-row reward-total"><span>Sun Drops earned</span><span id="win-total">+30</span></div>
+        </div>
+
+        <button id="btn-double" class="btn btn-reward" type="button">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5l13 7.5-13 7.5v-15z" fill="currentColor"/></svg>
+          <span id="btn-double-label">Double it - watch a short ad</span>
+        </button>
+        <p class="win-note" id="win-doubled-note" hidden>Bonus doubled - the extra Sun Drops are already in your pouch.</p>
+        <p class="win-note win-note-quiet" id="win-adblock-note" hidden>Ads are blocked here, so the doubling bonus isn’t available. Your Sun Drops are safe!</p>
+
+        <div class="win-actions">
+          <button id="btn-next" class="btn btn-primary" type="button">Next Level →</button>
+          <button id="btn-replay" class="btn btn-ghost" type="button">Replay</button>
+          <button id="btn-win-levels" class="btn btn-ghost" type="button">Levels</button>
+        </div>
+
+        <footer class="win-brand">
+          <img class="logo-white" src="./assets/CrazyGames_Logo_Horizontal_White.png" alt="CrazyGames" width="1454" height="507" draggable="false">
+        </footer>
+      </div>
+    </div>
+
+    <!-- ────────────────────────── Level select ────────────────────────── -->
+    <div id="overlay-levels" class="overlay" role="dialog" aria-modal="true" aria-labelledby="levels-title" hidden>
+      <div class="modal levels-card">
+        <header class="modal-head">
+          <div class="modal-title-wrap">
+            <p class="eyebrow">Shadow Fold</p>
+            <h2 id="levels-title">Choose a Room</h2>
+          </div>
+          <div class="drops-inline" title="Sun Drops">
+            <span class="drop-gem" aria-hidden="true"></span><span id="levels-drops">0</span>
+          </div>
+          <button class="modal-close" type="button" data-close="levels" aria-label="Close level select">✕</button>
+        </header>
+
+        <div class="levels-body">
+          <section aria-labelledby="campaign-heading">
+            <div class="section-head">
+              <h3 id="campaign-heading">Moonlight Campaign</h3>
+              <span class="section-meta" id="campaign-meta">0 / 15 rooms</span>
+            </div>
+            <div class="levels-grid" id="levels-grid"></div>
+          </section>
+
+          <section aria-labelledby="endless-heading">
+            <div class="section-head">
+              <h3 id="endless-heading">Endless Origami Sanctuary</h3>
+              <span class="section-meta" id="endless-meta">Rooms 16+</span>
+            </div>
+            <p class="section-note" id="endless-note">Every room beyond 15 is freshly creased, then proven solvable by the game’s own solver.</p>
+            <div class="levels-grid endless-grid" id="endless-grid"></div>
+          </section>
+        </div>
+
+        <footer class="modal-foot brand-foot">
+          <button id="btn-levels-help" class="link-btn" type="button">How to play</button>
+          <img class="logo-white foot-logo" src="./assets/CrazyGames_Logo_Horizontal_White.png" alt="CrazyGames" width="1454" height="507" draggable="false">
+        </footer>
+      </div>
+    </div>
+
+    <!-- ───────────────────────────── Storybook ────────────────────────── -->
+    <div id="overlay-storybook" class="overlay overlay-storybook" role="dialog" aria-modal="true" aria-labelledby="storybook-title" hidden>
+      <div class="modal storybook-card">
+        <header class="modal-head">
+          <div class="modal-title-wrap">
+            <p class="eyebrow">Sun Drops atelier</p>
+            <h2 id="storybook-title">Pop-Up Storybook</h2>
+          </div>
+          <div class="drops-inline" title="Sun Drops">
+            <span class="drop-gem" aria-hidden="true"></span><span id="story-drops">0</span>
+          </div>
+          <button class="modal-close" type="button" data-close="storybook" aria-label="Close storybook">✕</button>
+        </header>
+
+        <div class="book-body">
+          <div class="scene-tabs" role="tablist" aria-label="Storybook scenes">
+            <button class="scene-tab is-active" type="button" role="tab" aria-selected="true" data-scene="forest">
+              <span class="scene-tab-num">I</span> Moonlight Forest
+            </button>
+            <button class="scene-tab" type="button" role="tab" aria-selected="false" data-scene="temple">
+              <span class="scene-tab-num">II</span> Sky Lantern Temple
+            </button>
+          </div>
+
+          <div class="diorama-frame">
+            <canvas id="storybook-canvas" class="diorama-canvas" aria-label="Paper-cut pop-up diorama of the selected storybook scene"></canvas>
+            <div class="diorama-caption-bar">
+              <p class="diorama-caption" id="story-caption">A hush between the pines, where paper things wake under the moon.</p>
+              <span class="diorama-progress" id="story-progress">0 / 4 unfolded</span>
+            </div>
+          </div>
+
+          <div class="story-cards" id="story-cards"></div>
+        </div>
+
+        <footer class="modal-foot brand-foot">
+          <span class="foot-note">Each landmark is a little pop-up page, pressed by hand and yours to keep.</span>
+          <img class="logo-white foot-logo" src="./assets/CrazyGames_Logo_Horizontal_White.png" alt="CrazyGames" width="1454" height="507" draggable="false">
+        </footer>
+      </div>
+    </div>
+
+    <!-- ──────────────────────────── How to play ───────────────────────── -->
+    <div id="overlay-help" class="overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+      <div class="modal help-card">
+        <header class="modal-head">
+          <div class="modal-title-wrap">
+            <p class="eyebrow">Papercraft primer</p>
+            <h2 id="help-title">How to Fold Light</h2>
+          </div>
+          <button class="modal-close" type="button" data-close="help" aria-label="Close how to play">✕</button>
+        </header>
+        <div class="help-body">
+          <ol class="help-steps">
+            <li><strong>Tap or swipe a paper sheet</strong> to fold it onto its anchor tile. Tap the folded square to unfold it again. Every fold counts as one move.</li>
+            <li><strong>Light every wish lantern</strong> with its own colour while keeping every beam off the sleeping Moon Moths.</li>
+            <li><strong>Colours mix:</strong> red + yellow = orange, yellow + blue = green, red + blue = purple, all three = white. Tint sheets add their colour when folded.</li>
+            <li><strong>Some sheets cannot fold</strong> while another folded paper rests in their landing tiles - unfold the blocker first.</li>
+          </ol>
+          <div class="legend-grid" aria-label="Piece legend">
+            <div class="legend-item"><span class="legend-swatch sw-mirror-d1">/</span><div><b>Mirror /</b><small>Turns a beam clockwise</small></div></div>
+            <div class="legend-item"><span class="legend-swatch sw-mirror-d2">\</span><div><b>Mirror \</b><small>Turns a beam counter-clockwise</small></div></div>
+            <div class="legend-item"><span class="legend-swatch sw-tint">◈</span><div><b>Tint sheet</b><small>Adds red, yellow or blue</small></div></div>
+            <div class="legend-item"><span class="legend-swatch sw-splitter">⑂</span><div><b>Splitter</b><small>Splits one beam into two</small></div></div>
+            <div class="legend-item"><span class="legend-swatch sw-opaque">▬</span><div><b>Opaque paper</b><small>Absorbs the beam</small></div></div>
+            <div class="legend-item"><span class="legend-swatch sw-lantern">◦</span><div><b>Wish lantern</b><small>Must glow in its gem colour</small></div></div>
+            <div class="legend-item"><span class="legend-swatch sw-moth">✦</span><div><b>Moon Moth</b><small>Never let light touch it</small></div></div>
+            <div class="legend-item"><span class="legend-swatch sw-drop">●</span><div><b>Sun Drops</b><small>Win rooms to earn · spend in the Storybook</small></div></div>
+          </div>
+          <p class="help-tip">Firefly Hints (after Level 1) and the victory “Double it” bonus are optional rewarded ads. Start with one move on the first room - the pulsing hand shows you how.</p>
+        </div>
+        <div class="win-actions">
+          <button id="btn-help-close" class="btn btn-primary" type="button">Let’s fold</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────── Ad curtain ─────────────────────────── -->
+    <div id="ad-curtain" class="ad-curtain" aria-live="assertive" hidden>
+      <div class="ad-card" role="dialog" aria-modal="true" aria-labelledby="ad-title">
+        <div class="ad-spinner" aria-hidden="true"></div>
+        <p class="eyebrow" id="ad-eyebrow">Paper break</p>
+        <h2 id="ad-title">Fetching a short ad…</h2>
+        <p class="ad-sub" id="ad-sub">Your folding is paused. The game returns right after.</p>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="noscript">Shadow Fold: Paper &amp; Light needs JavaScript enabled to run.</div>
+    </noscript>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
