@@ -11,7 +11,7 @@ import { TAU, clamp, rgba, mixHex, roundRectPath, mulberry32 } from './canvasUti
 export function paintBoard(ctx, level, layout) {
   const { matW, matH, pad, cell, cols, rows } = layout;
   const radius = Math.round(clamp(pad * 0.92, 8, 20));
-  const rand = mulberry32((0xb0a4d + level.id * 131) >>> 0);
+  const rand = mulberry32((0xb0a4d + ((level?.id || 1) * 131)) >>> 0);
 
   ctx.save();
   ctx.translate(pad, pad); // grid origin: (0, 0), mat origin: (-pad, -pad)
@@ -92,162 +92,31 @@ export function paintBoard(ctx, level, layout) {
   ctx.lineWidth = 1;
   ctx.strokeStyle = 'rgba(120,86,48,0.18)';
   for (let i = 0; i <= cols; i++) {
-    const x = -pad + i * cell;
+    const x = i * cell;
     ctx.beginPath();
-    ctx.moveTo(x, -pad);
-    ctx.lineTo(x, -pad + matH);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, rows * cell);
     ctx.stroke();
   }
   for (let i = 0; i <= rows; i++) {
-    const y = -pad + i * cell;
+    const y = i * cell;
     ctx.beginPath();
-    ctx.moveTo(-pad, y);
-    ctx.lineTo(-pad + matW, y);
+    ctx.moveTo(0, y);
+    ctx.lineTo(cols * cell, y);
     ctx.stroke();
   }
 
-  // Tile numbers.
-  ctx.fillStyle = '#4a2e1a';
-  ctx.font = '700 21px/1.05 var(--display)';
-  ctx.textBaseline = 'middle';
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const cellX = -pad + c * cell + cell / 2;
-      const cellY = -pad + r * cell + cell / 2;
-      if (level && level.id === (r * cols + c + 1).toString()) {
-        ctx.fillStyle = '#f2a02a';
-        ctx.shadowColor = 'rgba(140,76,12,0.35)';
-        ctx.shadowBlur = 2;
-      } else {
-        ctx.fillStyle = '#4a2e1a';
-        ctx.shadowColor = 'transparent';
-        ctx.shadowBlur = 0;
-      }
-      ctx.fillText((r * cols + c + 1).toString(), cellX, cellY);
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-    }
-  }
+  // Soft inner edge shading.
+  const edge = ctx.createLinearGradient(0, -pad, 0, matH - pad);
+  edge.addColorStop(0, 'rgba(255,250,235,0.35)');
+  edge.addColorStop(0.08, 'rgba(255,250,235,0)');
+  edge.addColorStop(0.92, 'rgba(70,40,18,0)');
+  edge.addColorStop(1, 'rgba(70,40,18,0.12)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(-pad, -pad, matW, matH);
 
-  // Level title.
-  ctx.fillStyle = '#3a2617';
-  ctx.font = '700 17px/1.2 var(--display)';
-  ctx.textBaseline = 'top';
-  ctx.shadowColor = 'rgba(8,5,3,0.38)';
-  ctx.shadowBlur = 6;
-  if (level && level.title) {
-    const titleX = -pad;
-    const titleY = -pad - 22;
-    ctx.fillText(level.title, titleX, titleY);
-  }
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-
-  // Mirrors.
-  if (level && level.mirrors) {
-    for (const m of level.mirrors) {
-      ctx.save();
-      ctx.translate(m.x, m.y);
-      ctx.rotate(m.angle);
-      ctx.strokeStyle = m.direction === 'd1' ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.8)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-15, -15);
-      ctx.lineTo(15, 15);
-      ctx.moveTo(15, -15);
-      ctx.lineTo(-15, 15);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // Tints.
-  if (level && level.tints) {
-    for (const t of level.tints) {
-      ctx.save();
-      ctx.translate(t.x, t.y);
-      ctx.fillStyle = t.color === 'red' ? 'rgba(255,80,80,0.4)' : t.color === 'yellow' ? 'rgba(255,223,80,0.4)' : 'rgba(80,150,255,0.4)';
-      ctx.globalAlpha = 0.4;
-      ctx.fillRect(-20, -20, 40, 40);
-      ctx.restore();
-    }
-  }
-
-  // Splitters.
-  if (level && level.splitters) {
-    for (const s of level.splitters) {
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.angle);
-      ctx.strokeStyle = 'rgba(255,215,0,0.6)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-20, 0);
-      ctx.lineTo(20, 0);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // Opaque.
-  if (level && level.opaque) {
-    for (const o of level.opaque) {
-      ctx.save();
-      ctx.translate(o.x, o.y);
-      ctx.fillStyle = 'rgba(80,40,20,0.7)';
-      ctx.fillRect(-20, -20, 40, 40);
-      ctx.restore();
-    }
-  }
-
-  // Moth hazards.
-  if (level && level.moths) {
-    for (const m of level.moths) {
-      ctx.save();
-      ctx.translate(m.x, m.y);
-      ctx.fillStyle = 'rgba(255,255,255,0.15)';
-      ctx.arc(0, 0, 20, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // Lanterns.
-  if (level && level.lanterns) {
-    for (const l of level.lanterns) {
-      ctx.save();
-      ctx.translate(l.x, l.y);
-      ctx.fillStyle = '#ffe8c3';
-      ctx.arc(0, 0, 18, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // Firefly hints.
-  if (level && level.fireflies) {
-    for (const f of level.fireflies) {
-      ctx.save();
-      ctx.translate(f.x, f.y);
-      ctx.fillStyle = 'rgba(255,255,100,0.6)';
-      ctx.arc(0, 0, 8, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // Star gate.
-  if (level && level.starGate) {
-    ctx.save();
-    ctx.translate(starGate.x, starGate.y);
-    ctx.fillStyle = 'gold';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('★', 0, 0);
-    ctx.restore();
-  }
-
-  ctx.restore();
+  ctx.restore(); // clip
+  ctx.restore(); // translate
 }
 
 function drawFern(ctx, sx, sy, ang, len, color) {
@@ -258,9 +127,13 @@ function drawFern(ctx, sx, sy, ang, len, color) {
   ctx.fillStyle = color;
   ctx.lineWidth = Math.max(1.5, len * 0.02);
   ctx.lineCap = 'round';
+  // Stem follows the same spine curve as the leaflet bases so it stays centered.
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(len * 0.5, -len * 0.14, len, -len * 0.06);
+  for (let i = 1; i <= 20; i++) {
+    const u = i / 20;
+    ctx.lineTo(len * u, -len * 0.12 * Math.sin(u * Math.PI) - len * 0.04 * u);
+  }
   ctx.stroke();
   const n = 10;
   for (let i = 1; i <= n; i++) {
@@ -302,7 +175,35 @@ function drawPaperScrap(ctx, cx, cy, w, h, rot, fill) {
 }
 
 export function paintDesk(ctx, W, H) {
+  // Warm wood/plaster desk base.
+  const base = ctx.createLinearGradient(0, 0, 0, H);
+  base.addColorStop(0, '#5a3a24');
+  base.addColorStop(0.45, '#3f2818');
+  base.addColorStop(1, '#24140d');
+  ctx.fillStyle = base;
   ctx.fillRect(0, 0, W, H);
+
+  // Soft warm pool of light in the center.
+  const pool = ctx.createRadialGradient(W * 0.5, H * 0.46, 40, W * 0.5, H * 0.46, Math.max(W, H) * 0.62);
+  pool.addColorStop(0, 'rgba(255,210,130,0.18)');
+  pool.addColorStop(0.45, 'rgba(200,120,60,0.1)');
+  pool.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle wood grain.
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  for (let y = 0; y < H; y += 10) {
+    const wob = Math.sin(y * 0.07) * 10;
+    ctx.strokeStyle = y % 20 === 0 ? '#d9b07a' : '#1a0f08';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, y + wob);
+    ctx.bezierCurveTo(W * 0.25, y + wob + 6, W * 0.75, y + wob - 6, W, y + wob);
+    ctx.stroke();
+  }
+  ctx.restore();
 
   // Dried fern fronds in opposite corners.
   drawFern(ctx, -12, H * 0.86, -0.58, Math.min(W * 0.22, 250), 'rgba(102,80,46,0.55)');
@@ -326,7 +227,9 @@ export function paintDesk(ctx, W, H) {
   ctx.closePath();
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.restore();
 
+  // Pencil.
   ctx.save();
   ctx.translate(W * 0.16, H * 0.93);
   ctx.rotate(-0.08);
@@ -362,20 +265,182 @@ export function paintDesk(ctx, W, H) {
   ctx.fillStyle = 'rgba(176,96,78,0.85)';
   ctx.fillRect(-101, -7, 4, 14);
   ctx.restore();
+
+  // Soft vignette and HUD scrims.
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.32, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(5,3,2,0.66)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  const scrimH = Math.min(150, H * 0.24);
+  const top = ctx.createLinearGradient(0, 0, 0, scrimH);
+  top.addColorStop(0, 'rgba(8,5,3,0.6)');
+  top.addColorStop(1, 'rgba(5,3,2,0)');
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, W, scrimH);
+
+  const bottom = ctx.createLinearGradient(0, H, 0, H - scrimH);
+  bottom.addColorStop(0, 'rgba(8,5,3,0.58)');
+  bottom.addColorStop(1, 'rgba(5,3,2,0)');
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, H - scrimH, W, scrimH);
 }
 
 export function drawEmitter(ctx, e, x, y, cell, time, sprites, i) {
-  // Emitter drawing code
+  const r = cell * 0.28;
+  const pulse = 0.9 + 0.1 * Math.sin(time * 3 + i);
+  // glow
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 2.2);
+  g.addColorStop(0, 'rgba(255,245,210,0.95)');
+  g.addColorStop(0.35, 'rgba(255,210,120,0.45)');
+  g.addColorStop(1, 'rgba(255,180,80,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 2.2 * pulse, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  // body
+  ctx.save();
+  ctx.fillStyle = '#fff6dc';
+  ctx.strokeStyle = 'rgba(120,80,30,0.55)';
+  ctx.lineWidth = Math.max(1, cell * 0.03);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  // core
+  ctx.fillStyle = '#ffe08a';
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.45, 0, TAU);
+  ctx.fill();
+  // direction notch
+  const dir = e?.dir || 'E';
+  const ang = dir === 'E' ? 0 : dir === 'S' ? Math.PI / 2 : dir === 'W' ? Math.PI : -Math.PI / 2;
+  ctx.strokeStyle = 'rgba(180,110,30,0.8)';
+  ctx.lineWidth = Math.max(1.5, cell * 0.05);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + Math.cos(ang) * r * 0.2, y + Math.sin(ang) * r * 0.2);
+  ctx.lineTo(x + Math.cos(ang) * r * 0.95, y + Math.sin(ang) * r * 0.95);
+  ctx.stroke();
+  ctx.restore();
 }
 
-export function drawLantern(ctx, x, y) {
-  ctx.fillStyle = '#ffe8c3';
-  ctx.arc(x, y, 18, 0, Math.PI * 2);
+export function drawLantern(ctx, l, x, y, cell, time, isLit, sprites, i) {
+  const r = cell * 0.3;
+  const req = l?.requiredColor || l?.color || 'white';
+  const pal = {
+    white: ['#fff7e6', '#ffe6a8', '#ffcf66'],
+    red: ['#ffe6e0', '#ff9a8a', '#ff5a4a'],
+    yellow: ['#fff8d8', '#ffe27a', '#ffc83a'],
+    blue: ['#e6f2ff', '#9fc5ff', '#5a9dff'],
+    orange: ['#fff0d8', '#ffbf7a', '#ff8f3a'],
+    purple: ['#f3e8ff', '#d0a8ff', '#a86aff'],
+    green: ['#eaffea', '#a8e8a0', '#5fcf6a'],
+  }[req] || ['#fff7e6', '#ffe6a8', '#ffcf66'];
+
+  if (isLit) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 2.8);
+    glow.addColorStop(0, pal[0]);
+    glow.addColorStop(0.3, pal[1]);
+    glow.addColorStop(1, 'rgba(255,200,100,0)');
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.6 + Math.sin(time * 2.5 + i) * r * 0.15, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // paper lantern body
+  ctx.save();
+  const bob = Math.sin(time * 1.8 + i * 0.7) * cell * 0.02;
+  ctx.translate(x, y + bob);
+  ctx.fillStyle = isLit ? pal[1] : 'rgba(235,225,205,0.9)';
+  ctx.strokeStyle = 'rgba(110,70,35,0.55)';
+  ctx.lineWidth = Math.max(1, cell * 0.03);
+  roundRectPath(ctx, -r, -r * 1.1, r * 2, r * 2.2, r * 0.45);
   ctx.fill();
+  ctx.stroke();
+  // ribs
+  ctx.strokeStyle = 'rgba(120,80,40,0.25)';
+  ctx.lineWidth = 1;
+  for (let k = -1; k <= 1; k++) {
+    ctx.beginPath();
+    ctx.moveTo(k * r * 0.45, -r * 1.0);
+    ctx.lineTo(k * r * 0.45, r * 1.0);
+    ctx.stroke();
+  }
+  // top/bottom caps
+  ctx.fillStyle = '#8a5a35';
+  roundRectPath(ctx, -r * 0.55, -r * 1.25, r * 1.1, r * 0.28, 2);
+  ctx.fill();
+  roundRectPath(ctx, -r * 0.45, r * 0.98, r * 0.9, r * 0.22, 2);
+  ctx.fill();
+  // flame / core
+  ctx.fillStyle = isLit ? '#fff6cf' : 'rgba(180,150,110,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 0.28, r * 0.42, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
 }
 
-export function drawMoth(ctx, x, y) {
-  ctx.fillStyle = 'rgba(255,255,255,0.15)';
-  ctx.arc(x, y, 20, 0, Math.PI * 2);
+export function drawMoth(ctx, x, y, cell, time, isHit, i, sprites) {
+  const r = cell * 0.28;
+  const flap = Math.sin(time * 8 + i * 1.3) * 0.45;
+  ctx.save();
+  ctx.translate(x, y + Math.sin(time * 1.5 + i) * cell * 0.03);
+
+  // danger glow when hit
+  if (isHit) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.2);
+    g.addColorStop(0, 'rgba(255,180,220,0.7)');
+    g.addColorStop(1, 'rgba(180,80,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.2, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // wings
+  ctx.fillStyle = isHit ? 'rgba(255,210,235,0.95)' : 'rgba(235,225,245,0.88)';
+  ctx.strokeStyle = 'rgba(90,70,110,0.45)';
+  ctx.lineWidth = 1;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);
+    ctx.rotate(-0.2 + flap * 0.3);
+    ctx.beginPath();
+    ctx.ellipse(r * 0.7, -r * 0.1, r * 0.75, r * 0.45, -0.2, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(r * 0.55, r * 0.45, r * 0.5, r * 0.32, 0.25, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  // body
+  ctx.fillStyle = '#6a5a72';
+  roundRectPath(ctx, -r * 0.16, -r * 0.55, r * 0.32, r * 1.1, r * 0.14);
   ctx.fill();
+  // antennae
+  ctx.strokeStyle = 'rgba(90,70,100,0.7)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.08, -r * 0.45);
+  ctx.quadraticCurveTo(-r * 0.35, -r * 0.9, -r * 0.2, -r * 1.0);
+  ctx.moveTo(r * 0.08, -r * 0.45);
+  ctx.quadraticCurveTo(r * 0.35, -r * 0.9, r * 0.2, -r * 1.0);
+  ctx.stroke();
+  ctx.restore();
 }
